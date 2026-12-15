@@ -1,0 +1,17 @@
+# Ambiente virtuale locale e cache Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# File locali di stato e preferenze utente
+clock.pid
+clock.pid.tmp
+config.json
+config.json.tmp
+
+# File temporanei di sistema / anteprime
+_preview_*
+*.tmp
+Thumbs.db
+desktop.ini
