@@ -36,7 +36,7 @@ class ClockStyleRenderer(ABC):
         return (
             QColor(20, 22, 27),
             QColor(14, 15, 19),
-            QColor(255, 255, 255, 26),
+            QColor(255, 255, 255, 235),
         )
 
     @abstractmethod

@@ -405,7 +405,9 @@ class ClockWindow(QWidget):
         # Apply user-configured window opacity cleanly
         painter.setOpacity(self.cfg.opacity)
 
-        outer = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
+        border_w = 1.5
+        inset = 1.25
+        outer = QRectF(inset, inset, self.width() - inset * 2.0, self.height() - inset * 2.0)
         radius = 14.0 * min(1.15, max(0.85, self.cfg.scale))
 
         bg_top, bg_bottom, border_col = self.active_renderer.backdrop_colors()
@@ -430,9 +432,17 @@ class ClockWindow(QWidget):
         )
         painter.restore()
 
-        # Subtle Windows 11 crisp hairline border & inner top sheen
+        # Crisp white rounded border for clear separation on dark backgrounds
+        # while keeping the dark body prominent on light/white pages
+        border_pen = QPen(
+            border_col,
+            border_w,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(border_col, 1.0))
+        painter.setPen(border_pen)
         painter.drawPath(bg_path)
 
         # Discreet on-hover controls (completely invisible when not hovering)

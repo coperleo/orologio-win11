@@ -126,7 +126,7 @@ class MatrixClockRenderer(ClockStyleRenderer):
         return (
             QColor(9, 15, 12),
             QColor(6, 10, 8),
-            QColor(72, 232, 155, 42),
+            QColor(255, 255, 255, 235),
         )
 
     def preferred_size(self, scale: float, show_seconds: bool) -> QSize:

@@ -80,7 +80,7 @@ class SevenSegmentRenderer(ClockStyleRenderer):
         return (
             QColor(17, 19, 24),
             QColor(12, 13, 17),
-            QColor(255, 255, 255, 24),
+            QColor(255, 255, 255, 235),
         )
 
     def preferred_size(self, scale: float, show_seconds: bool) -> QSize:

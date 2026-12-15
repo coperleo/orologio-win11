@@ -7,7 +7,7 @@ Un orologio digitale sempre in sovraimpressione (*Always-on-Top*) progettato spe
 ## Caratteristiche Principali
 
 ### Design, Finestra e Multi-Monitor
-- **Finestra frameless stile Windows 11**: angoli arrotondati, cornice sottile, sfondo scuro elegante con opacità regolabile (`60%`–`100%`) e zero ingombro a riposo.
+- **Finestra frameless stile Windows 11**: angoli arrotondati con bordo bianco nitido (`1,5 px`, separa nettamente l'orologio sugli sfondi scuri lasciando risaltare il corpo scuro sulle pagine bianche), sfondo scuro elegante con opacità regolabile (`60%`–`100%`) e zero ingombro a riposo.
 - **Trascinamento fluido multi-monitor**: supporta liberamente due o più schermi, incluse coordinate negative (monitor secondari a sinistra o in alto) e DPI scaling misto di Windows 11.
 - **Persistenza automatica**: posizione, stile, dimensione, opacità, tinta e visibilità dei secondi vengono salvati localmente in `config.json`. All'avvio verifica che le coordinate rientrino in uno schermo attivo; in caso contrario riposiziona automaticamente sul monitor principale.
 - **Always-on-Top affidabile**: combina `Qt.WindowStaysOnTopHint` con il rinforzo Win32 `SetWindowPos(HWND_TOPMOST)` + `SWP_NOACTIVATE` (non ruba mai il focus e **non impedisce** lo spegnimento dello schermo né la sospensione di Windows).

@@ -105,7 +105,7 @@ class SplitFlapRenderer(ClockStyleRenderer):
         return (
             QColor(18, 19, 23),
             QColor(11, 12, 15),
-            QColor(255, 255, 255, 24),
+            QColor(255, 255, 255, 235),
         )
 
     def preferred_size(self, scale: float, show_seconds: bool) -> QSize:
