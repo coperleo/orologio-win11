@@ -30,7 +30,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
-from config import VALID_STYLES, ClockConfig, save_config
+from config import AUTO_CORNERS, VALID_POSITION_MODES, VALID_STYLES, ClockConfig, save_config
 from styles import create_renderers
 from tray import build_clock_menu
 from win32_utils import (
@@ -78,6 +78,7 @@ class ClockWindow(QWidget):
         self._hovered = False
         self._hover_alpha = 0.0
         self._hovered_btn: Optional[str] = None  # "style" | "hide" | None
+        self._last_auto_jump: float = 0.0
 
         # Window flags: Frameless, Always-on-Top, Tool (off taskbar)
         self.setWindowTitle(WINDOW_TITLE)
@@ -130,14 +131,80 @@ class ClockWindow(QWidget):
     # ------------------------------------------------------------------
 
     def _apply_window_size(self, keep_center: bool = True) -> None:
+        old_screen = self._current_screen() if keep_center else None
         old_center = self.frameGeometry().center() if keep_center else None
         target = self.active_renderer.preferred_size(self.cfg.scale, self.cfg.show_seconds)
         self.setFixedSize(target)
-        if old_center is not None:
-            new_x = int(old_center.x() - target.width() / 2)
-            new_y = int(old_center.y() - target.height() / 2)
-            self.move(new_x, new_y)
-            self._ensure_on_any_screen()
+        if keep_center:
+            if self.cfg.position_mode == "auto":
+                self._snap_to_corner(self.cfg.auto_corner, screen=old_screen, persist=False)
+            elif old_center is not None:
+                new_x = int(old_center.x() - target.width() / 2)
+                new_y = int(old_center.y() - target.height() / 2)
+                self.move(new_x, new_y)
+                self._ensure_on_any_screen()
+
+    def _current_screen(self):
+        """Return the active monitor currently containing the clock."""
+        rect = self.frameGeometry()
+        screen = QGuiApplication.screenAt(rect.center())
+        if screen is not None:
+            return screen
+        best_screen = None
+        best_area = 0
+        for s in QGuiApplication.screens():
+            inter = rect.intersected(s.availableGeometry())
+            area = max(0, inter.width()) * max(0, inter.height())
+            if area > best_area:
+                best_area = area
+                best_screen = s
+        return best_screen or QGuiApplication.primaryScreen()
+
+    def _corner_position(self, screen, corner: str, margin: int = 20) -> QPoint:
+        """Compute exact corner coordinates inside a screen's availableGeometry (taskbar-safe)."""
+        if screen is None:
+            return QPoint(60, 60)
+        avail = screen.availableGeometry()
+        w = self.width()
+        h = self.height()
+        if corner == "top_left":
+            return QPoint(avail.left() + margin, avail.top() + margin)
+        if corner == "bottom_left":
+            return QPoint(avail.left() + margin, avail.bottom() - h + 1 - margin)
+        if corner == "bottom_right":
+            return QPoint(avail.right() - w + 1 - margin, avail.bottom() - h + 1 - margin)
+        # Default: top_right
+        return QPoint(avail.right() - w + 1 - margin, avail.top() + margin)
+
+    def _snap_to_corner(self, corner: str, screen=None, persist: bool = True) -> None:
+        target_screen = screen if screen is not None else self._current_screen()
+        pos = self._corner_position(target_screen, corner)
+        self._hovered = False
+        self._hover_alpha = 0.0
+        self._hovered_btn = None
+        self._dragging = False
+        self.unsetCursor()
+        self.move(pos)
+        self.cfg.auto_corner = corner
+        self.cfg.x = pos.x()
+        self.cfg.y = pos.y()
+        if persist:
+            save_config(self.cfg)
+        enforce_topmost(int(self.winId()), show=False)
+        self.update()
+
+    def _advance_auto_corner(self) -> None:
+        """Cycle counter-clockwise across the 4 corners of the current monitor."""
+        now_mono = time.monotonic()
+        if now_mono - self._last_auto_jump < 0.25:
+            return
+        self._last_auto_jump = now_mono
+        try:
+            idx = AUTO_CORNERS.index(self.cfg.auto_corner)
+        except ValueError:
+            idx = 0
+        next_corner = AUTO_CORNERS[(idx + 1) % len(AUTO_CORNERS)]
+        self._snap_to_corner(next_corner, screen=self._current_screen(), persist=True)
 
     def _is_rect_on_any_screen(self, rect: QRect) -> bool:
         """Check whether at least a usable portion of rect falls on any active monitor."""
@@ -149,25 +216,28 @@ class ClockWindow(QWidget):
         return False
 
     def _default_primary_position(self) -> QPoint:
-        screen = QGuiApplication.primaryScreen()
-        if screen is None:
-            return QPoint(60, 60)
-        avail = screen.availableGeometry()
-        margin = 24
-        x = avail.right() - self.width() - margin
-        y = avail.top() + margin
-        return QPoint(x, y)
+        return self._corner_position(QGuiApplication.primaryScreen(), "top_right", margin=20)
 
     def _restore_or_default_position(self) -> None:
+        restored = False
         if self.cfg.x is not None and self.cfg.y is not None:
             candidate = QRect(self.cfg.x, self.cfg.y, self.width(), self.height())
             if self._is_rect_on_any_screen(candidate):
                 self.move(self.cfg.x, self.cfg.y)
-                return
-        pos = self._default_primary_position()
-        self.move(pos)
-        self.cfg.x = pos.x()
-        self.cfg.y = pos.y()
+                restored = True
+
+        if not restored:
+            pos = self._default_primary_position()
+            self.move(pos)
+            self.cfg.x = pos.x()
+            self.cfg.y = pos.y()
+
+        if self.cfg.position_mode == "auto":
+            target_screen = self._current_screen()
+            pos = self._corner_position(target_screen, self.cfg.auto_corner)
+            self.move(pos)
+            self.cfg.x = pos.x()
+            self.cfg.y = pos.y()
 
     def _ensure_on_any_screen(self) -> None:
         if not self._is_rect_on_any_screen(self.frameGeometry()):
@@ -175,13 +245,19 @@ class ClockWindow(QWidget):
             self.move(pos)
             self.cfg.x = pos.x()
             self.cfg.y = pos.y()
+            if self.cfg.position_mode == "auto":
+                self.cfg.auto_corner = "top_right"
 
     def reset_to_primary_monitor(self) -> None:
-        pos = self._default_primary_position()
-        self.move(pos)
-        self.cfg.x = pos.x()
-        self.cfg.y = pos.y()
-        save_config(self.cfg)
+        primary = QGuiApplication.primaryScreen()
+        if self.cfg.position_mode == "auto":
+            self._snap_to_corner("top_right", screen=primary, persist=True)
+        else:
+            pos = self._default_primary_position()
+            self.move(pos)
+            self.cfg.x = pos.x()
+            self.cfg.y = pos.y()
+            save_config(self.cfg)
         self.show_and_raise()
 
     # ------------------------------------------------------------------
@@ -280,6 +356,17 @@ class ClockWindow(QWidget):
         self.update()
         self._notify_state_changed()
 
+    def set_position_mode(self, mode: str) -> None:
+        if mode not in VALID_POSITION_MODES:
+            return
+        self.cfg.position_mode = mode
+        if mode == "auto":
+            # Snap immediately to top-right corner of the monitor where the clock currently sits
+            self._snap_to_corner("top_right", screen=self._current_screen(), persist=True)
+        else:
+            save_config(self.cfg)
+        self._notify_state_changed()
+
     def create_command_menu(self, parent=None) -> QMenu:
         return build_clock_menu(
             cfg=self.cfg,
@@ -290,6 +377,7 @@ class ClockWindow(QWidget):
             on_select_size=self.set_size_preset,
             on_select_opacity=self.set_opacity_value,
             on_toggle_seconds=self.set_show_seconds,
+            on_select_position_mode=self.set_position_mode,
             on_reset_monitor=self.reset_to_primary_monitor,
             on_quit=self.request_quit,
             parent=parent,
@@ -490,6 +578,10 @@ class ClockWindow(QWidget):
     # ------------------------------------------------------------------
 
     def enterEvent(self, event) -> None:
+        if self.cfg.position_mode == "auto":
+            self._advance_auto_corner()
+            event.accept()
+            return
         self._hovered = True
         self._sync_timer_interval()
         super().enterEvent(event)
@@ -503,6 +595,11 @@ class ClockWindow(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
+            if self.cfg.position_mode == "auto":
+                self._advance_auto_corner()
+                event.accept()
+                return
+
             btn = self._hit_test_hover_button(event.position())
             if btn == "hide":
                 self.hide_to_tray()

@@ -8,7 +8,9 @@ Un orologio digitale sempre in sovraimpressione (*Always-on-Top*) progettato spe
 
 ### Design, Finestra e Multi-Monitor
 - **Finestra frameless stile Windows 11**: angoli arrotondati con bordo bianco nitido (`1,5 px`, separa nettamente l'orologio sugli sfondi scuri lasciando risaltare il corpo scuro sulle pagine bianche), sfondo scuro elegante con opacità regolabile (`60%`–`100%`) e zero ingombro a riposo.
-- **Trascinamento fluido multi-monitor**: supporta liberamente due o più schermi, incluse coordinate negative (monitor secondari a sinistra o in alto) e DPI scaling misto di Windows 11.
+- **Due modalità di posizionamento selezionabili dalla System Tray** (*Posizionamento*):
+  - **Manuale (trascinamento)**: trascinabile liberamente con il mouse tra due o più schermi, incluse coordinate negative (monitor secondari a sinistra o in alto) e DPI scaling misto di Windows 11.
+  - **Automatico (4 angoli — sfugge al cursore)**: si posiziona nell'angolo in alto a destra del monitor su cui si trova e, ad ogni passaggio del cursore sopra l'orologio, si sposta istantaneamente lungo il ciclo **Alto-Destra → Alto-Sinistra → Basso-Sinistra → Basso-Destra → Alto-Destra** sullo stesso schermo (rispettando la barra delle applicazioni).
 - **Persistenza automatica**: posizione, stile, dimensione, opacità, tinta e visibilità dei secondi vengono salvati localmente in `config.json`. All'avvio verifica che le coordinate rientrino in uno schermo attivo; in caso contrario riposiziona automaticamente sul monitor principale.
 - **Always-on-Top affidabile**: combina `Qt.WindowStaysOnTopHint` con il rinforzo Win32 `SetWindowPos(HWND_TOPMOST)` + `SWP_NOACTIVATE` (non ruba mai il focus e **non impedisce** lo spegnimento dello schermo né la sospensione di Windows).
 - **Controlli discreti**:

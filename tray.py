@@ -68,6 +68,11 @@ OPACITY_PRESETS = (
     (0.60, "60%"),
 )
 
+POSITION_MODE_LABELS = (
+    ("manual", "Manuale (trascinamento)"),
+    ("auto", "Automatico (4 angoli — sfugge al cursore)"),
+)
+
 
 def create_tray_icon() -> QIcon:
     """Create a crisp minimalist vector clock icon locally (no external files)."""
@@ -118,6 +123,7 @@ def build_clock_menu(
     on_select_size: Callable[[str], None],
     on_select_opacity: Callable[[float], None],
     on_toggle_seconds: Callable[[bool], None],
+    on_select_position_mode: Callable[[str], None],
     on_reset_monitor: Callable[[], None],
     on_quit: Callable[[], None],
     parent=None,
@@ -194,7 +200,19 @@ def build_clock_menu(
 
     menu.addSeparator()
 
-    # 7. Reset to primary monitor
+    # 7. Positioning mode (Manual drag vs Automatic 4-corner dodge)
+    pos_menu = menu.addMenu("Posizionamento")
+    pos_menu.setStyleSheet(DARK_MENU_STYLESHEET)
+    pos_group = QActionGroup(pos_menu)
+    pos_group.setExclusive(True)
+    for key, label in POSITION_MODE_LABELS:
+        act = QAction(label, pos_menu, checkable=True)
+        act.setChecked(cfg.position_mode == key)
+        act.triggered.connect(lambda _checked=False, k=key: on_select_position_mode(k))
+        pos_group.addAction(act)
+        pos_menu.addAction(act)
+
+    # 8. Reset to primary monitor
     act_primary = QAction("Riporta sul monitor principale", menu)
     act_primary.triggered.connect(on_reset_monitor)
     menu.addAction(act_primary)

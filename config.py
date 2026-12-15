@@ -18,6 +18,8 @@ CONFIG_PATH = WORKSPACE_DIR / "config.json"
 VALID_STYLES = ("split_flap", "seven_segment", "matrix")
 VALID_SIZES = ("small", "medium", "large")
 VALID_SEVEN_SEG_COLORS = ("ice_white", "warm_amber", "emerald")
+VALID_POSITION_MODES = ("manual", "auto")
+AUTO_CORNERS = ("top_right", "top_left", "bottom_left", "bottom_right")
 
 SIZE_SCALE_MAP = {
     "small": 0.78,
@@ -37,6 +39,8 @@ class ClockConfig:
     opacity: float = 0.94
     show_seconds: bool = True
     seven_seg_color: str = "ice_white"
+    position_mode: str = "manual"
+    auto_corner: str = "top_right"
 
     @property
     def scale(self) -> float:
@@ -65,6 +69,10 @@ class ClockConfig:
         self.show_seconds = bool(self.show_seconds)
         if self.seven_seg_color not in VALID_SEVEN_SEG_COLORS:
             self.seven_seg_color = "ice_white"
+        if self.position_mode not in VALID_POSITION_MODES:
+            self.position_mode = "manual"
+        if self.auto_corner not in AUTO_CORNERS:
+            self.auto_corner = "top_right"
         return self
 
 
@@ -84,6 +92,8 @@ def load_config(path: Path = CONFIG_PATH) -> ClockConfig:
             opacity=raw.get("opacity", 0.94),
             show_seconds=raw.get("show_seconds", True),
             seven_seg_color=raw.get("seven_seg_color", "ice_white"),
+            position_mode=raw.get("position_mode", "manual"),
+            auto_corner=raw.get("auto_corner", "top_right"),
         )
         return cfg.sanitize()
     except (OSError, ValueError, TypeError):
